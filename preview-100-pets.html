@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xem trước trọn bộ 100 Thú Cưng Pixel Art (5 Bậc Độ Hiếm)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=10" />
+  <style>
+    body { padding: 24px 28px 60px; max-width: 1320px; margin: 0 auto; }
+    .pv-header {
+      background: #fff; border: 2px solid #dbeafe; border-radius: 20px; padding: 20px 26px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      margin-bottom: 24px; box-shadow: 0 6px 24px rgba(37,99,235,0.08);
+    }
+    .pv-header h1 { font-size: 24px; font-weight: 900; color: #1e3a8a; }
+    .pv-header p { font-size: 14px; font-weight: 700; color: #64748b; }
+    .pv-group { margin-bottom: 32px; }
+    .pv-group-title {
+      font-size: 19px; font-weight: 900; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+    }
+    .pv-res-pill {
+      font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+      background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe;
+    }
+    .pv-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px;
+    }
+    .pv-card {
+      padding: 14px 10px; border-radius: 18px; text-align: center; transition: transform 0.15s;
+    }
+    .pv-card:hover { transform: translateY(-4px) scale(1.03); }
+    .pv-svg { width: 96px; height: 96px; margin: 0 auto 8px; display: grid; place-items: center; }
+    .pv-svg svg { width: 96px; height: 96px; }
+    .pv-num { font-size: 11px; font-weight: 800; color: #94a3b8; }
+    .pv-name { font-size: 13.5px; font-weight: 900; color: #0f172a; margin-top: 2px; line-height: 1.3; }
+  </style>
+</head>
+<body>
+  <div class="pv-header">
+    <div>
+      <h1>🐾 Triển Lãm Trọn Bộ 100 Thú Cưng Pixel Art (Mở sẵn toàn bộ)</h1>
+      <p>Xem trước độ đẹp &amp; mật độ pixel tăng dần: Thường &amp; Hiếm (16×16) → Siêu Hiếm (24×24) → Huyền Thoại &amp; Thần Thoại (32×32)!</p>
+    </div>
+    <a href="index.html" class="btn-primary" style="text-decoration:none;">← Quay lại Web học Toán 9</a>
+  </div>
+
+  <div id="gallery"></div>
+
+  <script src="data/mythic32.js?v=11"></script>
+  <script src="data/animals.js?v=11"></script>
+  <script>
+    const groups = [
+      { key: 'mythic',    title: '🌈 THẦN THOẠI (6 con • Cực phẩm hiếm nhất)', res: '32×32 px • Cánh cầu vồng + Hào quang' },
+      { key: 'legendary', title: '👑 HUYỀN THOẠI (11 con • Hoàng gia)',        res: '32×32 px • Vương miện + Cánh vàng' },
+      { key: 'epic',      title: '💜 SIÊU HIẾM (18 con • Cực cưng)',           res: '24×24 px • Cánh tiên + Sao 4 cánh' },
+      { key: 'rare',      title: '✨ HIẾM (25 con • Lấp lánh)',                 res: '16×16 px • Hào quang tím + Nơ/Sao' },
+      { key: 'common',    title: '🌸 THƯỜNG (40 con • Dễ thương)',              res: '16×16 px • Retro dễ thương' }
+    ];
+
+    let counter = 1;
+    document.getElementById('gallery').innerHTML = groups.map(g => {
+      const pets = window.CUTE_ANIMALS.filter(a => a.rarity === g.key);
+      return `
+        <section class="pv-group">
+          <div class="pv-group-title">
+            <span>${g.title}</span>
+            <span class="pv-res-pill">${g.res}</span>
+          </div>
+          <div class="pv-grid">
+            ${pets.map(p => `
+              <div class="zoo-item unlocked r-${p.rarity} pv-card">
+                <div class="pv-num">#${counter++}</div>
+                <div class="pv-svg">${p.svg}</div>
+                <span class="zoo-rarity-dot rarity-${p.rarity}">${p.rarityLabel}</span>
+                <div class="pv-name">${p.name}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }).join('');
+  </script>
+</body>
+</html>

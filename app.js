@@ -3,10 +3,21 @@
 (() => {
   const STORAGE_KEY = 'toan9_hinhhoc_hk1_state_v2';
 
-  // Gộp trọn bộ 7 bài học Hình học Học kì 1 (Chương IV & Chương V)
+  // Gộp trọn bộ 17 bài học Toán 9 Học kì 1: Đại số (Bài 1 → 10) + Hình học (Bài 11 → 17)
   const LESSONS_CATALOG = [
+    window.LESSON_1,
+    window.LESSON_2,
+    window.LESSON_3,
+    window.LESSON_4,
+    window.LESSON_5,
+    window.LESSON_6,
+    window.LESSON_7,
+    window.LESSON_8,
+    window.LESSON_9,
+    window.LESSON_10,
     {
       id: 'bai-11',
+      subject: 'geometry',
       chapter: 'Chương IV',
       chapterCode: 'c4',
       shortName: 'Bài 11',
@@ -19,7 +30,10 @@
     window.LESSON_15,
     window.LESSON_16,
     window.LESSON_17
-  ].filter(Boolean);
+  ].filter(Boolean).map(l => ({
+    ...l,
+    subject: l.subject || (['c1', 'c2', 'c3'].includes(l.chapterCode) ? 'algebra' : 'geometry')
+  }));
 
   // Danh sách phẳng tất cả các mục (Lý thuyết + Dạng bài) để dễ tra cứu & nhảy bài
   const ALL_ITEMS = LESSONS_CATALOG.flatMap(lesson =>
@@ -36,6 +50,7 @@
   let pendingChestExId = null;
   let quickPeekItemId = null;
   let cheatScope = 'lesson'; // 'lesson' | 'all'
+  let practiceLevelFilter = 'all'; // 'all' | '1' | '2' | '3' | '4'
 
   // Lab states
   let labAngle = 37;
@@ -134,13 +149,33 @@
     const inner = document.getElementById('lessonBarInner');
     if (!inner) return;
     const curLesson = getCurrentLessonObj();
-    let html = '';
+    const curSubject = curLesson.subject || 'geometry';
+
+    const algLessons = LESSONS_CATALOG.filter(l => l.subject === 'algebra');
+    const geoLessons = LESSONS_CATALOG.filter(l => l.subject === 'geometry');
+
+    let html = `
+      <div class="subject-switcher">
+        ${algLessons.length > 0 ? `<button class="subject-btn ${curSubject === 'algebra' ? 'active' : ''}" data-switch-subject="algebra">🧮 Đại số (Bài 1–10)</button>` : ''}
+        <button class="subject-btn ${curSubject === 'geometry' ? 'active' : ''}" data-switch-subject="geometry">📐 Hình học (Bài 11–17)</button>
+      </div>
+    `;
+
+    const chapterLabels = {
+      c1: 'Chương I: Hệ PT bậc nhất 2 ẩn',
+      c2: 'Chương II: PT & BPT bậc nhất 1 ẩn',
+      c3: 'Chương III: Căn bậc hai & Căn bậc ba',
+      c4: 'Chương IV: Tam giác vuông',
+      c5: 'Chương V: Đường tròn'
+    };
+
+    const visibleLessons = curSubject === 'algebra' && algLessons.length > 0 ? algLessons : geoLessons;
     let lastChap = '';
 
-    LESSONS_CATALOG.forEach(lesson => {
+    visibleLessons.forEach(lesson => {
       if (lesson.chapter !== lastChap) {
         lastChap = lesson.chapter;
-        const label = lesson.chapter === 'Chương IV' ? 'Chương IV: Tam giác vuông' : 'Chương V: Đường tròn';
+        const label = chapterLabels[lesson.chapterCode] || lesson.chapter;
         html += `<span class="chapter-pill ${lesson.chapterCode}">${label}</span>`;
       }
       const taskIds = lesson.items.flatMap(it => getItemTaskIds(it));
@@ -157,6 +192,19 @@
     });
 
     inner.innerHTML = html;
+
+    inner.querySelectorAll('.subject-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetSub = btn.dataset.switchSubject;
+        if (targetSub === curSubject) return;
+        const firstLesson = LESSONS_CATALOG.find(l => l.subject === targetSub);
+        if (firstLesson && firstLesson.items.length > 0) {
+          SoundFX.click();
+          navigateToItem(firstLesson.items[0].id, false);
+        }
+      });
+    });
+
     inner.querySelectorAll('.lesson-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetLesson = LESSONS_CATALOG.find(l => l.id === btn.dataset.selectLesson);
@@ -263,7 +311,28 @@
     });
   }
 
-  function navigateToItem(targetId, saveReturnIfFromExercise = false) {
+  function getSlidesForItem(item) {
+    if (!item) return [];
+    const baseSteps = item.motionSteps || [];
+    if (item.kind === 'theory') {
+      const glossaryList = (window.SYMBOL_GLOSSARY && window.SYMBOL_GLOSSARY[item.id]) || [];
+      if (glossaryList.length > 0) {
+        return [
+          {
+            isGlossarySlide: true,
+            glossary: glossaryList,
+            badge: 'Slide 1 • 🔤 Quy ước & Giải mã Ký hiệu trước khi học',
+            heading: `Quy ước ký hiệu trong ${item.parentLessonName} — ${item.shortTitle}`,
+            sub: 'Trâm Bầu đọc nhanh các ký hiệu (R, d, π, α...) rồi bấm "Slide tiếp (→)" để bắt đầu vào bài giảng lý thuyết nhé! 🌸'
+          },
+          ...baseSteps
+        ];
+      }
+    }
+    return baseSteps;
+  }
+
+  function navigateToItem(targetId, saveReturnIfFromExercise = false, autoOpenTheoryPpt = true) {
     if (saveReturnIfFromExercise && currentItemId !== targetId) {
       const cur = getCurrentItem();
       if (cur.kind === 'ex-type') {
@@ -276,8 +345,10 @@
     }
 
     stopAutoPlay();
+    if (isPptOpen()) closePptMode(true);
     currentItemId = targetId;
     currentMotionIdx = 0;
+    practiceLevelFilter = 'all';
     state.visitedItems[targetId] = true;
     saveState();
 
@@ -286,6 +357,11 @@
     renderMainStage();
     updateGlobalProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const newItem = getCurrentItem();
+    if (autoOpenTheoryPpt && newItem && newItem.kind === 'theory' && getSlidesForItem(newItem).length > 0) {
+      openPptMode(true);
+    }
   }
 
   function updateReturnBanner() {
@@ -318,7 +394,9 @@
     `;
 
     const glossaryList = (window.SYMBOL_GLOSSARY && window.SYMBOL_GLOSSARY[item.id]) || [];
-    if (glossaryList.length > 0) {
+    const slides = getSlidesForItem(item);
+    // Với bài Lý thuyết, bảng quy ước đã nằm ở Slide 1 đầu phần lý thuyết nên không lặp lại ở ngoài
+    if (glossaryList.length > 0 && item.kind !== 'theory') {
       html += `
         <section class="glossary-card">
           <div class="glossary-header">
@@ -371,7 +449,7 @@
       `;
     }
 
-    if (item.motionSteps && item.motionSteps.length > 0) {
+    if (slides.length > 0) {
       html += `
         <section class="motion-player" id="motionPlayer">
           <div class="motion-player-header">
@@ -381,18 +459,18 @@
             </div>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <button type="button" class="btn-ppt-open" id="openPptBtn" title="Phóng to toàn màn hình như xem PowerPoint">🖥️ Phóng to toàn màn hình (PPT)</button>
-              <div class="motion-step-counter" id="motionCounter">Bước 1 / ${item.motionSteps.length}</div>
+              <div class="motion-step-counter" id="motionCounter">Slide 1 / ${slides.length}</div>
             </div>
           </div>
           <div class="motion-stage" id="motionStageBody"></div>
           <div class="motion-controls">
             <div class="motion-btn-group">
-              <button class="btn-ctrl" id="motionPrevBtn">⏮ Bước trước</button>
+              <button class="btn-ctrl" id="motionPrevBtn">⏮ Slide trước</button>
               <button class="btn-ctrl play-btn" id="motionPlayBtn">▶ Phát tự động</button>
-              <button class="btn-ctrl" id="motionNextBtn">Bước tiếp ⏭</button>
+              <button class="btn-ctrl" id="motionNextBtn">Slide tiếp ⏭</button>
             </div>
             <div class="motion-dots" id="motionDots">
-              ${item.motionSteps.map((_, i) => `<button class="motion-dot ${i === 0 ? 'active' : ''}" data-step-idx="${i}" title="Bước ${i + 1}"></button>`).join('')}
+              ${slides.map((_, i) => `<button class="motion-dot ${i === 0 ? 'active' : ''}" data-step-idx="${i}" title="Slide ${i + 1}"></button>`).join('')}
             </div>
           </div>
         </section>
@@ -486,7 +564,7 @@
 
     stage.innerHTML = html;
 
-    if (item.motionSteps && item.motionSteps.length > 0) {
+    if (slides.length > 0) {
       renderMotionStep();
       bindMotionPlayerEvents(item);
     }
@@ -507,32 +585,70 @@
   }
 
   // ==================== MOTION PLAYER ====================
+  function renderGlossaryCardsHtml(glossaryList, isPpt = false) {
+    return `
+      <div class="${isPpt ? 'ppt-glossary-grid' : 'glossary-grid'}">
+        ${glossaryList.map(g => `
+          <div class="${isPpt ? 'ppt-glossary-item' : 'glossary-item'}">
+            <div class="${isPpt ? 'ppt-glossary-sym' : 'glossary-sym'}">${g.sym}</div>
+            <div>
+              <div class="${isPpt ? 'ppt-glossary-read' : 'glossary-read'}">Đọc là: ${g.read}</div>
+              <div class="${isPpt ? 'ppt-glossary-mean' : 'glossary-mean'}">${g.mean}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   function renderMotionStep() {
     const item = getCurrentItem();
-    const steps = item.motionSteps;
+    const steps = getSlidesForItem(item);
     const step = steps[currentMotionIdx];
     const body = document.getElementById('motionStageBody');
     if (!body || !step) return;
 
-    document.getElementById('motionCounter').textContent = `Bước ${currentMotionIdx + 1} / ${steps.length}`;
+    document.getElementById('motionCounter').textContent = `Slide ${currentMotionIdx + 1} / ${steps.length}`;
     document.getElementById('motionPrevBtn').disabled = currentMotionIdx === 0;
     document.getElementById('motionNextBtn').disabled = currentMotionIdx === steps.length - 1;
 
-    body.innerHTML = `
-      <div class="motion-visual clickable-ppt" id="motionVisualPptTrigger" title="Bấm để phóng to toàn màn hình như PowerPoint">${step.visual()}</div>
-      <div class="motion-narration">
-        <span class="motion-step-badge">${step.badge}</span>
-        <div class="motion-step-heading">${step.heading}</div>
-        <div class="motion-step-math">${step.math}</div>
-        <div class="motion-step-explain" style="white-space: pre-line;">${step.explain}</div>
-        <div class="motion-why-box">
-          <strong>🤔 Tại sao lại như vậy?</strong> ${step.why}
+    if (step.isGlossarySlide) {
+      body.classList.add('glossary-slide-mode');
+      body.innerHTML = `
+        <div class="inline-glossary-slide">
+          <div class="inline-glossary-head">
+            <span class="motion-step-badge">${step.badge}</span>
+            <div class="motion-step-heading" style="margin-top:8px;">${step.heading}</div>
+            <div class="glossary-sub" style="margin-top:4px;">${step.sub}</div>
+          </div>
+          ${renderGlossaryCardsHtml(step.glossary, false)}
+          <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn-ppt-open" id="inlineGlossPptBtn">🖥️ Phóng to toàn màn hình</button>
+            ${steps.length > 1 ? `<button type="button" class="btn-primary" id="inlineGlossStartBtn">Bắt đầu học Lý thuyết (Slide 2 →)</button>` : ''}
+          </div>
         </div>
-      </div>
-    `;
-
-    const trigger = document.getElementById('motionVisualPptTrigger');
-    if (trigger) trigger.addEventListener('click', openPptMode);
+      `;
+      const pBtn = document.getElementById('inlineGlossPptBtn');
+      if (pBtn) pBtn.addEventListener('click', () => openPptMode(false));
+      const sBtn = document.getElementById('inlineGlossStartBtn');
+      if (sBtn) sBtn.addEventListener('click', () => { stopAutoPlay(); currentMotionIdx = 1; SoundFX.click(); renderMotionStep(); });
+    } else {
+      body.classList.remove('glossary-slide-mode');
+      body.innerHTML = `
+        <div class="motion-visual clickable-ppt" id="motionVisualPptTrigger" title="Bấm để phóng to toàn màn hình như PowerPoint">${step.visual()}</div>
+        <div class="motion-narration">
+          <span class="motion-step-badge">${step.badge}</span>
+          <div class="motion-step-heading">${step.heading}</div>
+          <div class="motion-step-math">${step.math}</div>
+          <div class="motion-step-explain" style="white-space: pre-line;">${step.explain}</div>
+          <div class="motion-why-box">
+            <strong>🤔 Tại sao lại như vậy?</strong> ${step.why}
+          </div>
+        </div>
+      `;
+      const trigger = document.getElementById('motionVisualPptTrigger');
+      if (trigger) trigger.addEventListener('click', () => openPptMode(false));
+    }
 
     document.querySelectorAll('#motionDots .motion-dot').forEach((dot, i) => {
       dot.classList.toggle('active', i === currentMotionIdx);
@@ -546,44 +662,93 @@
     return m && !m.classList.contains('hidden');
   }
 
-  function openPptMode() {
+  function openPptMode(silent = false) {
     const item = getCurrentItem();
-    if (!item.motionSteps || item.motionSteps.length === 0) return;
+    const steps = getSlidesForItem(item);
+    if (steps.length === 0) return;
     document.getElementById('pptLessonTitle').textContent = `${item.parentLessonName} — ${item.shortTitle}`;
     document.getElementById('pptModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     renderPptSlide();
-    SoundFX.click();
+    if (!silent) SoundFX.click();
   }
 
-  function closePptMode() {
+  function closePptMode(silent = false) {
     const m = document.getElementById('pptModal');
     if (m) m.classList.add('hidden');
     document.body.style.overflow = '';
-    SoundFX.click();
+    if (!silent) SoundFX.click();
   }
 
   function renderPptSlide() {
     const item = getCurrentItem();
-    const steps = item.motionSteps || [];
+    const steps = getSlidesForItem(item);
     const step = steps[currentMotionIdx];
     if (!step) return;
 
+    const idx = ALL_ITEMS.findIndex(x => x.id === item.id);
+    const nextItem = idx < ALL_ITEMS.length - 1 ? ALL_ITEMS[idx + 1] : null;
+    const isLastSlide = currentMotionIdx === steps.length - 1;
+
     document.getElementById('pptCounter').textContent = `Slide ${currentMotionIdx + 1} / ${steps.length}`;
     document.getElementById('pptPrevBtn').disabled = currentMotionIdx === 0;
-    document.getElementById('pptNextBtn').disabled = currentMotionIdx === steps.length - 1;
+    document.getElementById('pptNextBtn').disabled = isLastSlide;
     document.getElementById('pptPlayBtn').textContent = autoPlayTimer ? '⏸ Tạm dừng' : '▶ Tự động chiếu';
 
-    document.getElementById('pptCanvas').innerHTML = `
-      <div class="ppt-visual-box">${step.visual()}</div>
-      <div class="ppt-text-box">
-        <span class="ppt-badge">${step.badge}</span>
-        <div class="ppt-heading">${step.heading}</div>
-        <div class="ppt-math">${step.math}</div>
-        <div class="ppt-explain">${step.explain}</div>
-        <div class="ppt-why"><strong>🤔 Tại sao lại như vậy?</strong> ${step.why}</div>
-      </div>
-    `;
+    const canvas = document.getElementById('pptCanvas');
+    if (step.isGlossarySlide) {
+      canvas.classList.add('ppt-glossary-mode');
+      canvas.innerHTML = `
+        <div class="ppt-glossary-slide">
+          <div class="ppt-glossary-header">
+            <span class="ppt-badge">${step.badge}</span>
+            <div class="ppt-heading" style="margin-top:10px;">${step.heading}</div>
+            <div class="ppt-glossary-sub">${step.sub}</div>
+          </div>
+          ${renderGlossaryCardsHtml(step.glossary, true)}
+          ${steps.length > 1 ? `
+            <div class="ppt-glossary-cta">
+              <button type="button" class="ppt-start-theory-btn" id="pptStartTheoryBtn">📘 Đã hiểu ký hiệu — Bắt đầu học Lý thuyết (Slide 2 →)</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      const startBtn = document.getElementById('pptStartTheoryBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          stopAutoPlay();
+          currentMotionIdx = 1;
+          SoundFX.click();
+          renderMotionStep();
+        });
+      }
+    } else {
+      canvas.classList.remove('ppt-glossary-mode');
+      canvas.innerHTML = `
+        <div class="ppt-visual-box">${step.visual()}</div>
+        <div class="ppt-text-box">
+          <span class="ppt-badge">${step.badge}</span>
+          <div class="ppt-heading">${step.heading}</div>
+          <div class="ppt-math">${step.math}</div>
+          <div class="ppt-explain">${step.explain}</div>
+          <div class="ppt-why"><strong>🤔 Tại sao lại như vậy?</strong> ${step.why}</div>
+          ${isLastSlide && nextItem ? `
+            <div style="margin-top:6px;">
+              <button type="button" class="ppt-start-theory-btn" id="pptGoNextItemBtn">
+                ${nextItem.kind === 'theory' ? `📘 Tiếp theo: ${nextItem.shortTitle} →` : `🎯 Đã xong lý thuyết! Vào làm ${nextItem.shortTitle} →`}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      const goNextBtn = document.getElementById('pptGoNextItemBtn');
+      if (goNextBtn && nextItem) {
+        goNextBtn.addEventListener('click', () => {
+          SoundFX.click();
+          navigateToItem(nextItem.id, false, nextItem.kind === 'theory');
+        });
+      }
+    }
 
     const dotsWrap = document.getElementById('pptDots');
     dotsWrap.innerHTML = steps.map((_, i) => `<button class="motion-dot ${i === currentMotionIdx ? 'active' : ''}" data-ppt-dot="${i}" title="Slide ${i + 1}"></button>`).join('');
@@ -598,9 +763,9 @@
   }
 
   function bindMotionPlayerEvents(item) {
-    const steps = item.motionSteps;
+    const steps = getSlidesForItem(item);
     const openPptBtn = document.getElementById('openPptBtn');
-    if (openPptBtn) openPptBtn.addEventListener('click', openPptMode);
+    if (openPptBtn) openPptBtn.addEventListener('click', () => openPptMode(false));
 
     document.getElementById('motionPrevBtn').addEventListener('click', () => {
       stopAutoPlay();
@@ -623,7 +788,7 @@
 
   function toggleAutoPlay() {
     const item = getCurrentItem();
-    const steps = item.motionSteps || [];
+    const steps = getSlidesForItem(item);
     if (autoPlayTimer) {
       stopAutoPlay();
       if (isPptOpen()) renderPptSlide();
@@ -916,6 +1081,10 @@
       .replace(/can/g, '√')
       .replace(/sqrt\(?(\d+)\)?/g, '√$1')
       .replace(/\*/g, '')
+      .replace(/<=/g, '≤')
+      .replace(/>=/g, '≥')
+      .replace(/!=/g, '≠')
+      .replace(/−|–/g, '-')
       .replace(/′|’|`/g, "'");
   }
 
@@ -967,52 +1136,49 @@
   function renderPracticeArea(item) {
     const essays = getEssaysForItem(item.id);
     const mcqs = item.exercises || [];
-    const allEssaysDone = essays.length === 0 || essays.every(e => !!state.solvedExercises[e.id]);
+    const hasLv4 = essays.some(e => e.level === 4);
+    const filteredEssays = practiceLevelFilter === 'all'
+      ? essays
+      : essays.filter(e => String(e.level) === practiceLevelFilter);
 
     let html = `
       <section class="practice-section">
         <div class="practice-section-header">
-          <h2 class="practice-section-title">✍️ Phần 1: Bài tập Tự luận từng dòng (Giảm dần gợi ý — Không nhảy cóc!)</h2>
+          <h2 class="practice-section-title">✍️ Phần 1: Bài tập Tự luận từng dòng (${essays.length} bài — Nâng cao dần dần!)</h2>
           <span class="chest-reward-pill">🎁 Xong mỗi bài = Mở 1 Rương Thú Cưng</span>
         </div>
 
         <div class="scaffold-banner">
-          <div class="scaffold-banner-title">🪜 Lộ trình luyện tập từng bước (Phải làm đúng từng dòng mới mở khóa dòng tiếp theo):</div>
+          <div class="scaffold-banner-title">🪜 Lọc theo độ khó hoặc làm lần lượt từ Cơ bản → Vận dụng cao (có hướng dẫn giải chi tiết từng bài):</div>
           <div class="scaffold-levels-legend">
-            <span class="level-pill lv1">🟢 Mức 1: Hỗ trợ nhiều + Bấm Casio chi tiết</span>
-            <span class="level-pill lv2">🟡 Mức 2: Hỗ trợ ít (tự nhớ công thức)</span>
-            <span class="level-pill lv3">🔴 Mức 3: Tự lực hoàn toàn (không gợi ý)</span>
-            <span class="level-pill mcq">⚡ Cuối cùng: Trắc nghiệm tốc độ</span>
+            <button type="button" class="level-filter-btn ${practiceLevelFilter === 'all' ? 'active' : ''}" data-lv-filter="all">📋 Tất cả (${essays.length})</button>
+            <button type="button" class="level-filter-btn lv1 ${practiceLevelFilter === '1' ? 'active' : ''}" data-lv-filter="1">🟢 Mức 1: Cơ bản</button>
+            <button type="button" class="level-filter-btn lv2 ${practiceLevelFilter === '2' ? 'active' : ''}" data-lv-filter="2">🟡 Mức 2: Khá</button>
+            <button type="button" class="level-filter-btn lv3 ${practiceLevelFilter === '3' ? 'active' : ''}" data-lv-filter="3">🔴 Mức 3: Vận dụng</button>
+            ${hasLv4 ? `<button type="button" class="level-filter-btn lv4 ${practiceLevelFilter === '4' ? 'active' : ''}" data-lv-filter="4">🟣 Mức 4: Vận dụng cao</button>` : ''}
+            <span class="level-pill mcq">⚡ Phần 2: Trắc nghiệm (${mcqs.length} câu)</span>
           </div>
         </div>
     `;
 
-    essays.forEach((essay, idx) => {
-      const prevUnlocked = idx === 0 || !!state.solvedExercises[essays[idx - 1].id];
-      html += renderEssayCard(essay, idx, prevUnlocked, item.id);
-    });
+    if (filteredEssays.length === 0) {
+      html += `<div class="mcq-locked-box" style="margin-bottom:16px;">Chưa có bài Tự luận ở mức này trong mục hiện tại — Trâm Bầu bấm <strong>Tất cả</strong> để xem đầy đủ nhé!</div>`;
+    } else {
+      filteredEssays.forEach((essay, idx) => {
+        html += renderEssayCard(essay, idx, true, item.id);
+      });
+    }
 
-    // Final MCQ section — strictly gated at the very end!
+    // MCQ section — directly accessible so Trâm Bầu can practice anytime!
     if (mcqs.length > 0) {
       html += `<div class="mcq-final-section">`;
       html += `
         <div class="practice-section-header">
-          <h2 class="practice-section-title">⚡ Phần cuối: Luyện tập Trắc nghiệm nhanh</h2>
-          <span class="level-pill mcq">${allEssaysDone ? '🔓 Đã mở khóa!' : '🔒 Khóa — Hoàn thành Tự luận ở trên trước'}</span>
+          <h2 class="practice-section-title">⚡ Phần 2: Luyện tập Trắc nghiệm (${mcqs.length} câu — Từ Cơ bản đến Nâng cao)</h2>
+          <span class="level-pill mcq">🔓 Sẵn sàng luyện tập!</span>
         </div>
       `;
-      if (allEssaysDone) {
-        html += mcqs.map((ex, i) => renderExerciseCard(ex, i, item.id)).join('');
-      } else {
-        const doneEssayCount = essays.filter(e => state.solvedExercises[e.id]).length;
-        html += `
-          <div class="mcq-locked-box">
-            🔒 <strong>Phần Trắc nghiệm nằm ở cuối cùng!</strong><br/>
-            Em đã hoàn thành <strong>${doneEssayCount}/${essays.length}</strong> bài Tự luận từng dòng ở trên.<br/>
-            Hãy làm đúng từng dòng từ Mức 1 → Mức 2 → Mức 3 để chắc kiến thức rồi mở khóa Trắc nghiệm nhé!
-          </div>
-        `;
-      }
+      html += mcqs.map((ex, i) => renderExerciseCard(ex, i, item.id)).join('');
       html += `</div>`;
     }
 
@@ -1026,8 +1192,18 @@
     const doneLines = isSolved ? essay.steps.length : (prog.doneLines || 0);
     const claimedAnimalId = state.claimedChests[essay.id];
     const claimedAnimal = claimedAnimalId ? CUTE_ANIMALS.find(a => a.id === claimedAnimalId) : null;
-    const lvClass = essay.level === 1 ? 'lv1' : essay.level === 2 ? 'lv2' : 'lv3';
-    const lvText = essay.level === 1 ? '🟢 Mức 1: Hỗ trợ nhiều' : essay.level === 2 ? '🟡 Mức 2: Hỗ trợ ít' : '🔴 Mức 3: Tự lực hoàn toàn';
+    const lvClass = essay.level === 1 ? 'lv1' : essay.level === 2 ? 'lv2' : essay.level === 4 ? 'lv4' : 'lv3';
+    const lvText = essay.level === 1
+      ? '🟢 Mức 1: Cơ bản'
+      : essay.level === 2
+        ? '🟡 Mức 2: Khá & Thông hiểu'
+        : essay.level === 4
+          ? '🟣 Mức 4: Vận dụng cao • Chuyên đề'
+          : '🔴 Mức 3: Vận dụng • Đề thi';
+
+    const autoSolutionHtml = essay.solution
+      ? essay.solution
+      : essay.steps.map((st, i) => `<div><strong>Bước ${i + 1}:</strong> ${st.label} → <code>${st.prefix ? st.prefix + ' ' : ''}${st.accepts[0]}${st.suffix ? ' ' + st.suffix : ''}</code><br/><span style="color:#475569;">(${st.hint})</span></div>`).join('');
 
     if (!unlocked) {
       return `
@@ -1110,13 +1286,21 @@
                 </div>
                 <div class="math-sym-bar">
                   <span class="math-sym-label">Ký hiệu nhanh:</span>
-                  ${['√', '°', "'", 'π', '/', '<', '>', '='].map(sym => `<button type="button" class="btn-sym" data-sym="${sym}" data-target="inp-${keyId}">${sym}</button>`).join('')}
+                  ${['√', '∛', '≤', '≥', '≠', '±', '°', "'", 'π', '/', '<', '>', '='].map(sym => `<button type="button" class="btn-sym" data-sym="${sym}" data-target="inp-${keyId}">${sym}</button>`).join('')}
                 </div>
                 ${st.casio ? renderCasioKeycaps(st.casio, essay.level === 1, keyId) : ''}
                 <div class="line-feedback hidden" id="lfb-${keyId}"></div>
               </div>
             `;
           }).join('')}
+        </div>
+
+        <div class="essay-solution-wrap">
+          <button type="button" class="btn-toggle-solution" data-toggle-sol="sol-${essay.id}">📖 Xem hướng dẫn giải chi tiết</button>
+          <div class="essay-full-solution hidden" id="sol-${essay.id}">
+            <div class="essay-full-solution-title">✨ Hướng dẫn giải chi tiết:</div>
+            <div class="essay-full-solution-body">${autoSolutionHtml}</div>
+          </div>
         </div>
 
         ${isSolved && !claimedAnimalId ? `<div style="margin-top:12px;"><button class="btn-open-chest-inline" data-open-chest="${essay.id}">🎁 Mở Rương Thú Cưng cho bài này!</button></div>` : ''}
@@ -1126,6 +1310,27 @@
 
   function bindEssayEvents(item) {
     const essays = getEssaysForItem(item.id);
+
+    // Difficulty level filter
+    document.querySelectorAll('[data-lv-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        practiceLevelFilter = btn.dataset.lvFilter;
+        SoundFX.click();
+        renderMainStage();
+      });
+    });
+
+    // Toggle full solution guide
+    document.querySelectorAll('[data-toggle-sol]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const box = document.getElementById(btn.dataset.toggleSol);
+        if (box) {
+          const opening = box.classList.toggle('hidden') === false;
+          btn.textContent = opening ? '🔼 Ẩn hướng dẫn giải' : '📖 Xem hướng dẫn giải chi tiết';
+        }
+        SoundFX.click();
+      });
+    });
 
     // Quick math symbol insertion
     document.querySelectorAll('.btn-sym').forEach(btn => {
@@ -1446,63 +1651,140 @@
     modal.classList.remove('hidden');
   }
 
-  // ==================== TREASURE CHEST & PET ZOO ====================
+  // ==================== TREASURE CHEST (SPINNING GACHA) & 100-PET ZOO ====================
+  let pendingChestTier = 'easy';
+  let isSpinningGacha = false;
+  let zooFilter = 'all';
+
   function openChestModal(exId, tier = 'easy') {
     if (state.claimedChests[exId]) return;
     pendingChestExId = exId;
+    pendingChestTier = tier || 'easy';
+    isSpinningGacha = false;
+
+    const rates = (window.GACHA_RATES && window.GACHA_RATES[pendingChestTier]) || window.GACHA_RATES.easy;
     document.getElementById('chestHeading').textContent =
-      tier === 'hard'
-        ? '👑 TRÂM BẦU QUÁ XUẤT SẮC! Rương VIP cho bài khó ạ!'
-        : tier === 'medium'
-          ? '🌟 Giỏi quá Trâm Bầu ơi! Mời Trâm Bầu mở Rương ạ!'
-          : '🎁 Chuẩn rồi Trâm Bầu ơi! Rương Thú Cưng của Trâm Bầu đây ạ!';
+      pendingChestTier === 'hard'
+        ? '👑 TRÂM BẦU QUÁ XUẤT SẮC! Rương VIP Bài Khó ạ!'
+        : pendingChestTier === 'medium'
+          ? '🌟 Giỏi quá Trâm Bầu ơi! Rương Trung Bình ạ!'
+          : '🎁 Chuẩn rồi Trâm Bầu ơi! Rương Bài Dễ đây ạ!';
     document.getElementById('chestSub').textContent =
-      'Mời Trâm Bầu bấm vào chiếc rương bên dưới để rước bạn thú cưng dễ thương về vườn nha! 💖';
+      'Mời Trâm Bầu bấm vào rương để quay vòng quay 100 thú cưng Pixel Art nha! 💖';
+
+    const rateEl = document.getElementById('chestRateInfo');
+    if (rateEl && rates) {
+      rateEl.innerHTML = `
+        🎲 <strong>Tỉ lệ rớt (${rates.label}):</strong><br/>
+        Thường <b>${rates.common}%</b> • Hiếm <b>${rates.rare}%</b> • Siêu Hiếm <b>${rates.epic}%</b> • Huyền Thoại <b>${rates.legendary}%</b> • Thần Thoại <b>${rates.mythic}%</b>
+      `;
+    }
+
     document.getElementById('chestStage').classList.remove('hidden');
+    document.getElementById('gachaSpinStage').classList.add('hidden');
     document.getElementById('animalReveal').classList.add('hidden');
     document.getElementById('chestSvgWrap').classList.remove('shaking');
     document.getElementById('confettiContainer').innerHTML = '';
     document.getElementById('chestModal').classList.remove('hidden');
   }
 
-  function pickCuteAnimal() {
-    const unowned = CUTE_ANIMALS.filter(a => !state.animals[a.id]);
-    const pool = unowned.length > 0 ? unowned : CUTE_ANIMALS;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
   function triggerChestOpen() {
-    if (!pendingChestExId) return;
+    if (!pendingChestExId || isSpinningGacha) return;
+    isSpinningGacha = true;
     const wrap = document.getElementById('chestSvgWrap');
-    if (wrap.classList.contains('shaking')) return;
     wrap.classList.add('shaking');
     SoundFX.chestShake();
 
+    // Roll winner using difficulty-weighted rates (duplicates allowed!)
+    const winner = window.rollGachaAnimal
+      ? window.rollGachaAnimal(pendingChestTier)
+      : CUTE_ANIMALS[Math.floor(Math.random() * CUTE_ANIMALS.length)];
+
+    // Step 1: Chest shakes -> Step 2: Spinning Gacha Reel
     setTimeout(() => {
-      const animal = pickCuteAnimal();
-      const isNew = !state.animals[animal.id];
-      state.claimedChests[pendingChestExId] = animal.id;
-      state.animals[animal.id] = (state.animals[animal.id] || 0) + 1;
-      saveState();
-
-      SoundFX.chestOpen();
-      launchConfetti();
-
       document.getElementById('chestStage').classList.add('hidden');
-      document.getElementById('animalReveal').classList.remove('hidden');
-      const rarEl = document.getElementById('revealRarity');
-      rarEl.className = `rarity-pill rarity-${animal.rarity}`;
-      rarEl.textContent = animal.rarityLabel;
-      document.getElementById('revealAvatar').innerHTML = animal.svg;
-      document.getElementById('revealName').textContent = animal.name;
-      document.getElementById('revealNewTag').classList.toggle('hidden', !isNew);
-      document.getElementById('revealPraise').textContent = animal.praise.replace(/\bEm\b/g, 'Trâm Bầu').replace(/\bem\b/g, 'Trâm Bầu');
-      document.getElementById('revealFact').textContent = `🐾 ${animal.fact.replace(/\bem\b/g, 'Trâm Bầu')}`;
+      const spinStage = document.getElementById('gachaSpinStage');
+      const track = document.getElementById('gachaTrack');
+      spinStage.classList.remove('hidden');
 
-      pendingChestExId = null;
-      updateGlobalProgress();
-      renderMainStage();
-    }, 580);
+      const totalSlots = 30;
+      const winIndex = 24;
+      const slots = [];
+      for (let i = 0; i < totalSlots; i++) {
+        const pet = i === winIndex
+          ? winner
+          : CUTE_ANIMALS[Math.floor(Math.random() * CUTE_ANIMALS.length)];
+        slots.push(pet);
+      }
+
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = slots.map(p => `
+        <div class="gacha-slot r-${p.rarity}">
+          ${p.svg}
+          <div class="gacha-slot-tag">${p.name}</div>
+        </div>
+      `).join('');
+
+      // Force reflow then spin smoothly to center winner under pointer
+      void track.offsetWidth;
+      const viewportW = track.parentElement.clientWidth || 400;
+      const slotStep = 104; // 96px slot + 8px gap
+      const targetCenter = 10 + winIndex * slotStep + 48;
+      const offsetX = Math.max(0, targetCenter - viewportW / 2);
+
+      track.style.transition = 'transform 2.5s cubic-bezier(0.12, 0.85, 0.18, 1)';
+      track.style.transform = `translateX(-${offsetX}px)`;
+
+      // Play decelerating tick sounds while spinning
+      const tickDelays = [120, 220, 330, 460, 610, 780, 980, 1220, 1500, 1850, 2250];
+      tickDelays.forEach((ms, i) => {
+        setTimeout(() => SoundFX.tick(580 + i * 28), ms);
+      });
+
+      // Step 3: Reveal winner after reel stops
+      setTimeout(() => {
+        const prevCount = state.animals[winner.id] || 0;
+        const isNew = prevCount === 0;
+        const newCount = prevCount + 1;
+
+        state.claimedChests[pendingChestExId] = winner.id;
+        state.animals[winner.id] = newCount;
+        saveState();
+
+        SoundFX.chestOpen(winner.rarity);
+        launchConfetti();
+
+        spinStage.classList.add('hidden');
+        document.getElementById('animalReveal').classList.remove('hidden');
+
+        const rarEl = document.getElementById('revealRarity');
+        rarEl.className = `rarity-pill rarity-${winner.rarity}`;
+        rarEl.textContent = winner.rarityLabel;
+        const avatarEl = document.getElementById('revealAvatar');
+        avatarEl.className = `animal-avatar-big r-${winner.rarity}`;
+        avatarEl.innerHTML = winner.svg;
+        document.getElementById('revealName').textContent = winner.name;
+
+        const newTag = document.getElementById('revealNewTag');
+        const dupTag = document.getElementById('revealDupTag');
+        newTag.classList.toggle('hidden', !isNew);
+        if (!isNew) {
+          dupTag.textContent = `✨ TRÙNG LẶP! Đã nâng lên ×${newCount} trong Vườn Thú`;
+          dupTag.classList.remove('hidden');
+        } else {
+          dupTag.classList.add('hidden');
+        }
+
+        document.getElementById('revealPraise').textContent = winner.praise;
+        document.getElementById('revealFact').textContent = `🐾 ${winner.fact}`;
+
+        pendingChestExId = null;
+        isSpinningGacha = false;
+        updateGlobalProgress();
+        renderMainStage();
+      }, 2800);
+    }, 420);
   }
 
   function launchConfetti() {
@@ -1522,21 +1804,56 @@
 
   function closeChestModal() { document.getElementById('chestModal').classList.add('hidden'); }
 
-  function openZooModal() {
+  function renderZooGrid() {
     const unlockedCount = Object.keys(state.animals).length;
+    const totalOwned = Object.values(state.animals).reduce((a, b) => a + b, 0);
     document.getElementById('zooSubtitle').textContent =
-      `Trâm Bầu đã sưu tập được ${unlockedCount}/${CUTE_ANIMALS.length} bạn thú cưng dễ thương của Học kì 1 rồi ạ! 💖`;
-    document.getElementById('zooGrid').innerHTML = CUTE_ANIMALS.map(a => {
+      `Trâm Bầu đã mở khóa ${unlockedCount}/${CUTE_ANIMALS.length} loài (Tổng cộng ${totalOwned} thú cưng) ạ! 💖`;
+
+    const filters = [
+      { id: 'all', label: `Tất cả (${CUTE_ANIMALS.length})` },
+      { id: 'owned', label: `Đã có (${unlockedCount})` },
+      { id: 'common', label: 'Thường (40)' },
+      { id: 'rare', label: 'Hiếm (25)' },
+      { id: 'epic', label: 'Siêu Hiếm (18)' },
+      { id: 'legendary', label: 'Huyền Thoại (11)' },
+      { id: 'mythic', label: '🌈 Thần Thoại (6)' }
+    ];
+
+    const bar = document.getElementById('zooFilterBar');
+    if (bar) {
+      bar.innerHTML = filters.map(f => `<button class="zoo-filter-btn ${zooFilter === f.id ? 'active' : ''}" data-zf="${f.id}">${f.label}</button>`).join('');
+      bar.querySelectorAll('.zoo-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          zooFilter = btn.dataset.zf;
+          SoundFX.click();
+          renderZooGrid();
+        });
+      });
+    }
+
+    const list = CUTE_ANIMALS.filter(a => {
+      if (zooFilter === 'owned') return (state.animals[a.id] || 0) > 0;
+      if (zooFilter !== 'all') return a.rarity === zooFilter;
+      return true;
+    });
+
+    document.getElementById('zooGrid').innerHTML = list.map(a => {
       const count = state.animals[a.id] || 0;
       const unlocked = count > 0;
       return `
-        <div class="zoo-item ${unlocked ? 'unlocked' : 'locked'}">
-          <div class="zoo-item-svg">${unlocked ? a.svg : '<div style="font-size:44px; filter:grayscale(1); opacity:0.45;">🎁</div>'}</div>
+        <div class="zoo-item ${unlocked ? `unlocked r-${a.rarity}` : 'locked'}">
+          <span class="zoo-rarity-dot rarity-${a.rarity}">${a.rarityLabel}</span>
+          <div class="zoo-item-svg">${unlocked ? a.svg : '<div style="font-size:40px; filter:grayscale(1); opacity:0.4;">🎁</div>'}</div>
           <div class="zoo-item-name">${unlocked ? a.name : '??? (Chưa mở)'}</div>
-          <div class="zoo-item-count">${unlocked ? `Đang có: ×${count}` : a.rarityLabel}</div>
+          <div class="zoo-item-count">${unlocked ? `Đang có: ×${count}` : 'Làm bài để quay mở khóa!'}</div>
         </div>
       `;
     }).join('');
+  }
+
+  function openZooModal() {
+    renderZooGrid();
     document.getElementById('zooModal').classList.remove('hidden');
     SoundFX.click();
   }
@@ -1600,16 +1917,20 @@
     document.getElementById('welcomeStartBtn').addEventListener('click', () => {
       document.getElementById('welcomeModal').classList.add('hidden');
       SoundFX.click();
+      const cur = getCurrentItem();
+      if (cur && cur.kind === 'theory' && getSlidesForItem(cur).length > 0) {
+        openPptMode(true);
+      }
     });
 
     // Fullscreen PPT Presentation controls & keyboard shortcuts
-    document.getElementById('pptExitBtn').addEventListener('click', closePptMode);
+    document.getElementById('pptExitBtn').addEventListener('click', () => closePptMode(false));
     document.getElementById('pptPrevBtn').addEventListener('click', () => {
       stopAutoPlay();
       if (currentMotionIdx > 0) { currentMotionIdx--; SoundFX.click(); renderMotionStep(); }
     });
     document.getElementById('pptNextBtn').addEventListener('click', () => {
-      const steps = getCurrentItem().motionSteps || [];
+      const steps = getSlidesForItem(getCurrentItem());
       stopAutoPlay();
       if (currentMotionIdx < steps.length - 1) { currentMotionIdx++; SoundFX.click(); renderMotionStep(); }
     });
@@ -1617,9 +1938,9 @@
 
     document.addEventListener('keydown', e => {
       if (!isPptOpen()) return;
-      const steps = getCurrentItem().motionSteps || [];
+      const steps = getSlidesForItem(getCurrentItem());
       if (e.key === 'Escape') {
-        closePptMode();
+        closePptMode(false);
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         stopAutoPlay();

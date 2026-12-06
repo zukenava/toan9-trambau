@@ -3279,3 +3279,486 @@ body {
 .praise-toast {
   bottom: 84px;
 }
+
+/* ==================== GACHA SPINNING REEL, MYTHIC RARITY & 100-PET ZOO FILTERS ==================== */
+.chest-rate-info {
+  background: #f8fbff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+  margin-bottom: 12px;
+  line-height: 1.55;
+}
+
+.gacha-viewport {
+  position: relative;
+  width: 100%;
+  height: 128px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 50%, #fefce8 100%);
+  border: 3px solid #f59e0b;
+  box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.16);
+}
+
+.gacha-pointer {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  font-size: 22px;
+  color: #ef4444;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.gacha-viewport::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  background: rgba(239, 68, 68, 0.45);
+  transform: translateX(-50%);
+  z-index: 9;
+  pointer-events: none;
+}
+
+.gacha-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 8px;
+  padding-left: 10px;
+  will-change: transform;
+}
+
+.gacha-slot {
+  width: 96px;
+  height: 98px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 2.5px solid #cbd5e1;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.gacha-slot svg {
+  width: 64px;
+  height: 64px;
+}
+
+.gacha-slot-tag {
+  font-size: 9.5px;
+  font-weight: 900;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 86px;
+}
+
+.gacha-slot.r-common { border-color: #93c5fd; background: #f0f9ff; }
+.gacha-slot.r-rare { border-color: #a78bfa; background: #f5f3ff; }
+.gacha-slot.r-epic { border-color: #f472b6; background: #fdf2f8; }
+.gacha-slot.r-legendary { border-color: #f59e0b; background: #fffbeb; }
+.gacha-slot.r-mythic {
+  border-color: #ec4899;
+  background: linear-gradient(135deg, #fdf2f8, #eef2ff, #fef9c3);
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
+}
+
+.rarity-mythic {
+  background: linear-gradient(90deg, #ec4899, #8b5cf6, #0ea5e9, #f59e0b);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.45);
+}
+
+.animal-dup-tag {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1.5px solid #93c5fd;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 11px;
+  border-radius: 999px;
+  margin: 6px 0;
+}
+
+.zoo-header {
+  flex-shrink: 0;
+}
+
+.zoo-filter-bar {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #f8fbff;
+  border-bottom: 1.5px solid #dbeafe;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.zoo-grid {
+  flex: 1;
+  min-height: 0;
+}
+
+.zoo-filter-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.zoo-filter-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.zoo-rarity-dot {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+/* ==================== RARITY-SCALED BEAUTY & GLOW EFFECTS ==================== */
+.animal-avatar-big.r-common {
+  background: linear-gradient(135deg, #f0f9ff, #ffffff);
+  border: 3px solid #93c5fd;
+  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.14);
+}
+
+.animal-avatar-big.r-rare {
+  background: linear-gradient(135deg, #f5f3ff, #eef2ff);
+  border: 3px solid #8b5cf6;
+  box-shadow: 0 10px 26px rgba(139, 92, 246, 0.28);
+}
+
+.animal-avatar-big.r-epic {
+  background: linear-gradient(135deg, #fdf2f8, #f3e8ff);
+  border: 3.5px solid #ec4899;
+  box-shadow: 0 12px 32px rgba(236, 72, 153, 0.35);
+}
+
+.animal-avatar-big.r-legendary {
+  background: linear-gradient(135deg, #fef9c3, #ffedd5, #fef08a);
+  border: 4px solid #f59e0b;
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.3), 0 14px 38px rgba(245, 158, 11, 0.45);
+  animation: legendaryPulse 2s ease-in-out infinite;
+}
+
+.animal-avatar-big.r-mythic {
+  background: linear-gradient(135deg, #fdf2f8, #e0f2fe, #fef9c3, #f3e8ff);
+  background-size: 260% 260%;
+  border: 4px solid #ec4899;
+  box-shadow: 0 0 0 5px rgba(236, 72, 153, 0.28), 0 0 38px rgba(139, 92, 246, 0.55);
+  animation: mythicAurora 3s ease infinite;
+}
+
+@keyframes legendaryPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.3), 0 12px 34px rgba(245, 158, 11, 0.42); }
+  50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.48), 0 16px 44px rgba(245, 158, 11, 0.6); }
+}
+
+@keyframes mythicAurora {
+  0% { background-position: 0% 50%; border-color: #ec4899; }
+  33% { background-position: 50% 100%; border-color: #8b5cf6; }
+  66% { background-position: 100% 50%; border-color: #0ea5e9; }
+  100% { background-position: 0% 50%; border-color: #ec4899; }
+}
+
+.zoo-item.unlocked.r-common { border-color: #93c5fd; background: linear-gradient(180deg, #fff, #f0f9ff); }
+.zoo-item.unlocked.r-rare { border-color: #a78bfa; background: linear-gradient(180deg, #fff, #f5f3ff); }
+.zoo-item.unlocked.r-epic { border-color: #f472b6; background: linear-gradient(180deg, #fff, #fdf2f8); box-shadow: 0 4px 16px rgba(236, 72, 153, 0.14); }
+.zoo-item.unlocked.r-legendary { border-color: #f59e0b; background: linear-gradient(180deg, #fffbeb, #fef3c7); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.24); }
+.zoo-item.unlocked.r-mythic {
+  border: 2.5px solid #ec4899;
+  background: linear-gradient(135deg, #fdf2f8, #eef2ff, #fef9c3);
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.3);
+  animation: mythicAurora 3.5s ease infinite;
+}
+
+/* ==================== GLOSSARY AS SLIDE 1 (PPT FULLSCREEN & INLINE PLAYER) ==================== */
+.ppt-canvas.ppt-glossary-mode {
+  grid-template-columns: 1fr;
+  align-items: start;
+  padding: 28px 44px;
+}
+
+.ppt-glossary-slide {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fadeSlideIn 0.3s ease;
+}
+
+.ppt-glossary-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ppt-glossary-sub {
+  font-size: 17px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.ppt-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.ppt-glossary-item {
+  background: #ffffff;
+  border: 2px solid #bfdbfe;
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
+}
+
+.ppt-glossary-sym {
+  min-width: 78px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1.5px solid #93c5fd;
+  color: #1d4ed8;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.ppt-glossary-read {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0369a1;
+  margin-bottom: 4px;
+}
+
+.ppt-glossary-mean {
+  font-size: 16px;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.ppt-glossary-cta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.ppt-start-theory-btn {
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  border: none;
+  padding: 13px 24px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ppt-start-theory-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.36);
+}
+
+.motion-stage.glossary-slide-mode {
+  display: block;
+}
+
+.inline-glossary-slide {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.inline-glossary-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .ppt-glossary-grid {
+    grid-template-columns: 1fr;
+  }
+  .ppt-glossary-sym {
+    min-width: 64px;
+    font-size: 18px;
+  }
+}
+
+/* ==================== SUBJECT SWITCHER (ĐẠI SỐ / HÌNH HỌC) & CHAPTER PILLS ==================== */
+.subject-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.subject-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.subject-btn:hover {
+  color: #1d4ed8;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.subject-btn.active {
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.chapter-pill.c1 {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.chapter-pill.c2 {
+  background: #fce7f3;
+  color: #be185d;
+  border: 1px solid #f9a8d4;
+}
+
+.chapter-pill.c3 {
+  background: #d1fae5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+/* ==================== LEVEL 4 (VẬN DỤNG CAO), FILTER BAR & FULL SOLUTION GUIDE ==================== */
+.level-pill.lv4 {
+  background: linear-gradient(135deg, #f3e8ff, #ede9fe);
+  color: #6d28d9;
+  border: 1.5px solid #c4b5fd;
+}
+
+.level-filter-btn {
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.level-filter-btn:hover {
+  border-color: #6366f1;
+  color: #4f46e5;
+}
+
+.level-filter-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+}
+
+.level-filter-btn.lv4.active {
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+  border-color: #7c3aed;
+}
+
+.essay-solution-wrap {
+  margin-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 10px;
+}
+
+.btn-toggle-solution {
+  background: #f8fafc;
+  color: #1d4ed8;
+  border: 1.5px solid #bfdbfe;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-toggle-solution:hover {
+  background: #eff6ff;
+}
+
+.essay-full-solution {
+  margin-top: 10px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.essay-full-solution-title {
+  font-weight: 900;
+  color: #15803d;
+  margin-bottom: 6px;
+}
+
+.essay-full-solution-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

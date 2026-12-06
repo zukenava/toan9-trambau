@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toán 9 Dễ Hiểu — Dành riêng cho Trâm Bầu 👑</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=15" />
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-icon mobile-menu-btn" id="toggleSidebarBtn" title="Mở Sổ Tay Bí Kíp">☰</button>
+      <div class="brand">
+        <div class="brand-logo">👑</div>
+        <div>
+          <div class="brand-title">Toán 9 của Trâm Bầu 🌸</div>
+          <div class="brand-sub" id="topbarSubtitle">Chương IV • Bài 11: Tỉ số lượng giác của góc nhọn</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="progress-pill" title="Tiến độ hoàn thành toàn bộ Hình học Học kì 1">
+        <span class="progress-label">Cả HK1:</span>
+        <div class="progress-track">
+          <div class="progress-fill" id="globalProgressFill" style="width: 0%"></div>
+        </div>
+        <span class="progress-pct" id="globalProgressText">0%</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn-zoo" id="openZooBtn" title="Xem bộ sưu tập thú cưng đã mở">
+        <span class="zoo-icon">🐾</span>
+        <span>Vườn Thú</span>
+        <span class="zoo-badge" id="zooCountBadge">0</span>
+      </button>
+      <button class="btn-sound" id="toggleSoundBtn" title="Bật/Tắt âm thanh">🔊</button>
+    </div>
+  </header>
+
+  <!-- LESSON SWITCHER BAR (All 7 Geometry Lessons of Semester 1) -->
+  <div class="lesson-bar" id="lessonBar">
+    <div class="lesson-bar-inner" id="lessonBarInner">
+      <!-- Populated dynamically by app.js -->
+    </div>
+  </div>
+
+  <!-- RETURN BANNER (shown when student jumps from an exercise to review theory/formula) -->
+  <div class="return-banner hidden" id="returnBanner">
+    <div class="return-banner-inner">
+      <span>🔖 Em đang xem lại kiến thức từ bài tập: <strong id="returnFromTitle">...</strong></span>
+      <button class="btn-return" id="returnToExerciseBtn">↩ Quay lại làm tiếp bài tập</button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="app-layout">
+    <!-- LEFT SIDEBAR: SỔ TAY LÝ THUYẾT & CÔNG THỨC DẠNG BÀI -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">📖 Sổ Tay Bí Kíp</div>
+        <div class="sidebar-sub">Quên cách giải? Bấm vào đây xem lại ngay!</div>
+      </div>
+
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" data-tab="roadmap">🗺️ Trong bài này</button>
+        <button class="sidebar-tab" data-tab="cheatsheet">⚡ Tra cứu nhanh</button>
+      </div>
+
+      <!-- Tab 1: Full structured navigation of Theory + All Exercise Types in current Lesson -->
+      <nav class="sidebar-content" id="sidebarRoadmap"></nav>
+
+      <!-- Tab 2: Quick Cheat Sheet saved formulas (current lesson OR all HK1) -->
+      <div class="sidebar-content hidden" id="sidebarCheatsheet"></div>
+
+      <div class="sidebar-footer">
+        <button class="btn-reset-progress" id="resetProgressBtn" title="Làm lại từ đầu">🔄 Học lại từ đầu</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-stage" id="mainStage">
+      <!-- Dynamic content rendered by app.js -->
+    </main>
+  </div>
+
+  <!-- QUICK PEEK DRAWER (When student is in an exercise and clicks "Xem lại công thức") -->
+  <div class="drawer-backdrop hidden" id="quickPeekBackdrop"></div>
+  <aside class="quick-peek-drawer hidden" id="quickPeekDrawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-eyebrow">📖 Xem nhanh bí kíp (không mất bài đang làm)</div>
+        <h3 class="drawer-title" id="quickPeekTitle">Công thức</h3>
+      </div>
+      <button class="btn-close-modal" id="closeQuickPeekBtn">✕</button>
+    </div>
+    <div class="drawer-body" id="quickPeekBody"></div>
+    <div class="drawer-footer">
+      <button class="btn-secondary" id="quickPeekGoFullBtn">Đi tới bài giảng đầy đủ →</button>
+      <button class="btn-primary" id="quickPeekDoneBtn">Đã nhớ rồi, làm tiếp thôi!</button>
+    </div>
+  </aside>
+
+  <!-- TREASURE CHEST MODAL (Opened on every correct exercise!) -->
+  <div class="modal-overlay hidden" id="chestModal">
+    <div class="confetti-container" id="confettiContainer"></div>
+    <div class="chest-card">
+      <div class="chest-stage" id="chestStage">
+        <div class="chest-eyebrow">🎉 CHÍNH XÁC TUYỆT VỜI!</div>
+        <h2 class="chest-heading" id="chestHeading">Em nhận được 1 Rương Thú Cưng!</h2>
+        <p class="chest-sub" id="chestSub">Bấm vào chiếc rương bên dưới để quay thú cưng dễ thương nhé!</p>
+        <div class="chest-rate-info" id="chestRateInfo"></div>
+
+        <div class="chest-box-wrapper" id="chestBoxBtn" role="button" tabindex="0" aria-label="Mở rương kho báu">
+          <div class="chest-glow"></div>
+          <div class="chest-svg-wrap" id="chestSvgWrap">
+            <svg viewBox="0 0 200 180" class="chest-svg">
+              <ellipse cx="100" cy="162" rx="68" ry="12" fill="rgba(0,0,0,0.14)" />
+              <rect x="34" y="88" width="132" height="68" rx="14" fill="#B45309" stroke="#78350F" stroke-width="4"/>
+              <rect x="34" y="88" width="132" height="16" fill="#D97706"/>
+              <rect x="52" y="88" width="14" height="68" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+              <rect x="134" y="88" width="14" height="68" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+              <g class="chest-lid">
+                <path d="M28 90 C28 48, 172 48, 172 90 Z" fill="#D97706" stroke="#78350F" stroke-width="4"/>
+                <path d="M50 88 C50 56, 66 56, 66 88" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+                <path d="M134 88 C134 56, 150 56, 150 88" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+                <rect x="26" y="82" width="148" height="14" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="3"/>
+              </g>
+              <rect x="87" y="84" width="26" height="30" rx="6" fill="#FDE047" stroke="#92400E" stroke-width="3"/>
+              <circle cx="100" cy="97" r="4" fill="#78350F"/>
+              <path d="M98 99 L102 99 L103 108 L97 108 Z" fill="#78350F"/>
+              <text x="20" y="45" font-size="22" class="sparkle s1">✨</text>
+              <text x="160" y="42" font-size="20" class="sparkle s2">⭐</text>
+              <text x="168" y="110" font-size="18" class="sparkle s3">✨</text>
+            </svg>
+          </div>
+          <div class="chest-tap-hint">👆 Bấm để quay rương thú cưng!</div>
+        </div>
+      </div>
+
+      <!-- Gacha Spinning Reel Stage -->
+      <div class="gacha-spin-stage hidden" id="gachaSpinStage">
+        <div class="chest-eyebrow">🎰 ĐANG QUAY RƯƠNG THÚ CƯNG...</div>
+        <h2 class="chest-heading" style="margin-bottom:14px;">Hồi hộp quá Trâm Bầu ơi!! ✨</h2>
+        <div class="gacha-viewport">
+          <div class="gacha-pointer">▼</div>
+          <div class="gacha-track" id="gachaTrack"></div>
+        </div>
+        <p class="chest-sub" style="margin-top:12px;">Đang chọn bạn thú dễ thương cho Trâm Bầu...</p>
+      </div>
+
+      <div class="animal-reveal hidden" id="animalReveal">
+        <div class="rarity-pill" id="revealRarity">Hiếm</div>
+        <div class="animal-avatar-big" id="revealAvatar"></div>
+        <h2 class="animal-name" id="revealName">Mèo Mướp</h2>
+        <div class="animal-new-tag hidden" id="revealNewTag">🌟 THÚ CƯNG MỚI!</div>
+        <div class="animal-dup-tag hidden" id="revealDupTag">✨ TRÙNG LẶP • Nâng lên ×2!</div>
+        <p class="animal-praise" id="revealPraise"></p>
+        <p class="animal-fact" id="revealFact"></p>
+        <div class="chest-actions">
+          <button class="btn-secondary" id="chestOpenZooBtn">🐾 Xem Vườn Thú</button>
+          <button class="btn-primary" id="chestContinueBtn">Tiếp tục học 🚀</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME MODAL FOR TRÂM BẦU (Shows every time Trâm Bầu opens the web!) -->
+  <div class="modal-overlay hidden" id="welcomeModal">
+    <div class="welcome-card">
+      <div class="welcome-crown">👑🌸</div>
+      <div class="welcome-eyebrow" id="welcomeTimeGreeting">Xin chào Trâm Bầu!</div>
+      <h2 class="welcome-title">Chào mừng Trâm Bầu quay lại học Toán 9 ạ! 💖</h2>
+      <p class="welcome-msg" id="welcomeMsg">
+        Hôm nay Trâm Bầu cứ học thật thoải mái, từng dòng nhẹ nhàng thôi nha! Quên công thức nào đã có Sổ Tay Bí Kíp và em trợ lý ngoan ngoãn luôn ở bên hướng dẫn tận tình cho Trâm Bầu ạ ✨
+      </p>
+      <div class="welcome-stats" id="welcomeStats"></div>
+      <button class="btn-primary welcome-start-btn" id="welcomeStartBtn">Dạ, bắt đầu học thôi ạ! 🚀</button>
+    </div>
+  </div>
+
+  <!-- PET ZOO COLLECTION MODAL -->
+  <div class="modal-overlay hidden" id="zooModal">
+    <div class="zoo-card">
+      <div class="zoo-header">
+        <div>
+          <h2>🐾 Vườn Thú 100 Con Của Trâm Bầu 👑</h2>
+          <p id="zooSubtitle">Mỗi bài tập Trâm Bầu làm đúng sẽ được quay rương thú cưng dễ thương ạ!</p>
+        </div>
+        <button class="btn-close-modal" id="closeZooBtn">✕</button>
+      </div>
+      <div class="zoo-filter-bar" id="zooFilterBar"></div>
+      <div class="zoo-grid" id="zooGrid"></div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN POWERPOINT (PPT) PRESENTATION OVERLAY -->
+  <div class="ppt-overlay hidden" id="pptModal" role="dialog" aria-label="Chế độ trình chiếu PowerPoint toàn màn hình">
+    <div class="ppt-topbar">
+      <div class="ppt-title-wrap">
+        <span class="ppt-live-pill">🖥️ CHẾ ĐỘ TRÌNH CHIẾU PPT</span>
+        <span class="ppt-lesson-title" id="pptLessonTitle">Bài giảng</span>
+      </div>
+      <div class="ppt-topbar-actions">
+        <span class="ppt-counter" id="pptCounter">Slide 1 / 4</span>
+        <button class="ppt-btn-exit" id="pptExitBtn" title="Thoát chế độ toàn màn hình (ESC)">✕ Thoát toàn màn hình (ESC)</button>
+      </div>
+    </div>
+
+    <div class="ppt-canvas" id="pptCanvas">
+      <!-- Dynamic giant SVG + giant text narration -->
+    </div>
+
+    <div class="ppt-controls">
+      <div class="ppt-ctrl-left">
+        <button class="ppt-nav-btn" id="pptPrevBtn">⏮ Slide trước (←)</button>
+        <button class="ppt-nav-btn play" id="pptPlayBtn">▶ Tự động chiếu</button>
+        <button class="ppt-nav-btn" id="pptNextBtn">Slide tiếp (→) ⏭</button>
+      </div>
+      <div class="ppt-dots" id="pptDots"></div>
+      <div class="ppt-key-hint">⌨️ Dùng phím mũi tên ← → hoặc Space để chuyển slide • ESC để thoát</div>
+    </div>
+  </div>
+
+  <!-- FLOATING AI MATH TUTOR CHATBOT FOR TRÂM BẦU -->
+  <button class="chatbot-fab" id="chatbotFab" title="Hỏi Gia Sư Toán 9 bất cứ lúc nào!">
+    <span>💬</span>
+    <span>Hỏi Gia Sư</span>
+  </button>
+
+  <div class="chatbot-panel hidden" id="chatbotPanel" role="dialog" aria-label="Chat với Gia Sư Toán 9">
+    <div class="chatbot-header">
+      <div class="chatbot-header-left">
+        <div class="chatbot-avatar">🤖</div>
+        <div>
+          <div class="chatbot-name">Gia Sư Riêng của Trâm Bầu 🌸</div>
+          <div class="chatbot-status">● Luôn sẵn sàng giải đáp 24/7 ạ!</div>
+        </div>
+      </div>
+      <div class="chatbot-header-btns">
+        <button class="chatbot-icon-btn" id="chatbotSettingsBtn" title="Tùy chọn gắn Gemini API Key">⚙️</button>
+        <button class="chatbot-icon-btn" id="chatbotCloseBtn" title="Đóng khung chat">✕</button>
+      </div>
+    </div>
+
+    <div class="chatbot-settings hidden" id="chatbotSettings">
+      <div>🔑 Tùy chọn: Dán Gemini API Key (để trống vẫn dùng Gia Sư Offline miễn phí siêu mượt!):</div>
+      <div class="chatbot-settings-row">
+        <input type="password" id="geminiKeyInput" placeholder="AIza..." />
+        <button class="btn-check-line" id="saveGeminiKeyBtn" style="padding:5px 12px; font-size:12px;">Lưu</button>
+      </div>
+    </div>
+
+    <div class="chatbot-quick-chips">
+      <button class="chat-chip" data-q="Giải thích lại bài đang học">📘 Tóm tắt bài này</button>
+      <button class="chat-chip" data-q="Ký hiệu C, d, R, π là gì?">🔤 C, d, R, π là gì?</button>
+      <button class="chat-chip" data-q="Cách bấm máy tính Casio">🧮 Bấm Casio</button>
+      <button class="chat-chip" data-q="Thần chú sin cos tan cot">📐 Sin Cos Tan</button>
+      <button class="chat-chip" data-q="Pytago 6 và 8">⚡ Tính Pytago</button>
+    </div>
+
+    <div class="chatbot-messages" id="chatbotMessages"></div>
+
+    <div class="chatbot-input-bar">
+      <input type="text" id="chatbotInput" placeholder="Trâm Bầu thắc mắc gì nhắn em nha..." autocomplete="off" />
+      <button class="chatbot-send-btn" id="chatbotSendBtn">Gửi ➤</button>
+    </div>
+  </div>
+
+  <!-- Scripts: Core + Full Semester 1 (Algebra Bài 1–10 + Geometry Bài 11–17) -->
+  <script src="data/mythic32.js?v=11"></script>
+  <script src="data/animals.js?v=11"></script>
+  <script src="data/glossary.js?v=9"></script>
+  <script src="data/funfacts.js?v=9"></script>
+  <script src="components/motionSvg.js?v=14"></script>
+  <script src="data/algebra_c1.js?v=14"></script>
+  <script src="data/algebra_c2.js?v=14"></script>
+  <script src="data/algebra_c3.js?v=14"></script>
+  <script src="data/lessons.js?v=9"></script>
+  <script src="data/lesson12.js?v=9"></script>
+  <script src="data/lesson13_14_15.js?v=9"></script>
+  <script src="data/lesson16_17.js?v=9"></script>
+  <script src="data/scaffolding_c4.js?v=12"></script>
+  <script src="data/scaffolding_c5.js?v=12"></script>
+  <script src="data/extra_exercises_c4.js?v=13"></script>
+  <script src="data/extra_exercises_c5.js?v=13"></script>
+  <script src="data/chuyende_daiso.js?v=15"></script>
+  <script src="data/chuyende_hinhhoc.js?v=15"></script>
+  <script src="app.js?v=15"></script>
+  <script src="components/chatbot.js?v=12"></script>
+</body>
+</html>

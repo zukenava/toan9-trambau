@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <!-- TOP HEADER -->
@@ -113,7 +113,8 @@
       <div class="chest-stage" id="chestStage">
         <div class="chest-eyebrow">🎉 CHÍNH XÁC TUYỆT VỜI!</div>
         <h2 class="chest-heading" id="chestHeading">Em nhận được 1 Rương Thú Cưng!</h2>
-        <p class="chest-sub" id="chestSub">Bấm vào chiếc rương bên dưới để mở khóa bạn thú dễ thương nhé!</p>
+        <p class="chest-sub" id="chestSub">Bấm vào chiếc rương bên dưới để quay thú cưng dễ thương nhé!</p>
+        <div class="chest-rate-info" id="chestRateInfo"></div>
 
         <div class="chest-box-wrapper" id="chestBoxBtn" role="button" tabindex="0" aria-label="Mở rương kho báu">
           <div class="chest-glow"></div>
@@ -138,8 +139,19 @@
               <text x="168" y="110" font-size="18" class="sparkle s3">✨</text>
             </svg>
           </div>
-          <div class="chest-tap-hint">👆 Bấm để mở rương!</div>
+          <div class="chest-tap-hint">👆 Bấm để quay rương thú cưng!</div>
         </div>
+      </div>
+
+      <!-- Gacha Spinning Reel Stage -->
+      <div class="gacha-spin-stage hidden" id="gachaSpinStage">
+        <div class="chest-eyebrow">🎰 ĐANG QUAY RƯƠNG THÚ CƯNG...</div>
+        <h2 class="chest-heading" style="margin-bottom:14px;">Hồi hộp quá Trâm Bầu ơi!! ✨</h2>
+        <div class="gacha-viewport">
+          <div class="gacha-pointer">▼</div>
+          <div class="gacha-track" id="gachaTrack"></div>
+        </div>
+        <p class="chest-sub" style="margin-top:12px;">Đang chọn bạn thú dễ thương cho Trâm Bầu...</p>
       </div>
 
       <div class="animal-reveal hidden" id="animalReveal">
@@ -147,6 +159,7 @@
         <div class="animal-avatar-big" id="revealAvatar"></div>
         <h2 class="animal-name" id="revealName">Mèo Mướp</h2>
         <div class="animal-new-tag hidden" id="revealNewTag">🌟 THÚ CƯNG MỚI!</div>
+        <div class="animal-dup-tag hidden" id="revealDupTag">✨ TRÙNG LẶP • Nâng lên ×2!</div>
         <p class="animal-praise" id="revealPraise"></p>
         <p class="animal-fact" id="revealFact"></p>
         <div class="chest-actions">
@@ -176,11 +189,12 @@
     <div class="zoo-card">
       <div class="zoo-header">
         <div>
-          <h2>🐾 Vườn Thú Cưng Của Trâm Bầu 👑</h2>
-          <p id="zooSubtitle">Mỗi bài tập Trâm Bầu làm đúng sẽ mở được 1 rương thú cưng dễ thương ạ!</p>
+          <h2>🐾 Vườn Thú 100 Con Của Trâm Bầu 👑</h2>
+          <p id="zooSubtitle">Mỗi bài tập Trâm Bầu làm đúng sẽ được quay rương thú cưng dễ thương ạ!</p>
         </div>
         <button class="btn-close-modal" id="closeZooBtn">✕</button>
       </div>
+      <div class="zoo-filter-bar" id="zooFilterBar"></div>
       <div class="zoo-grid" id="zooGrid"></div>
     </div>
   </div>
@@ -258,18 +272,26 @@
     </div>
   </div>
 
-  <!-- Scripts: Core + All 7 Semester 1 Geometry Lessons -->
-  <script src="data/animals.js?v=7"></script>
-  <script src="data/glossary.js?v=7"></script>
-  <script src="data/funfacts.js?v=7"></script>
-  <script src="components/motionSvg.js?v=7"></script>
-  <script src="data/lessons.js?v=7"></script>
-  <script src="data/lesson12.js?v=7"></script>
-  <script src="data/lesson13_14_15.js?v=7"></script>
-  <script src="data/lesson16_17.js?v=7"></script>
-  <script src="data/scaffolding_c4.js?v=7"></script>
-  <script src="data/scaffolding_c5.js?v=7"></script>
-  <script src="app.js?v=7"></script>
-  <script src="components/chatbot.js?v=7"></script>
+  <!-- Scripts: Core + Full Semester 1 (Algebra Bài 1–10 + Geometry Bài 11–17) -->
+  <script src="data/mythic32.js?v=11"></script>
+  <script src="data/animals.js?v=11"></script>
+  <script src="data/glossary.js?v=9"></script>
+  <script src="data/funfacts.js?v=9"></script>
+  <script src="components/motionSvg.js?v=14"></script>
+  <script src="data/algebra_c1.js?v=14"></script>
+  <script src="data/algebra_c2.js?v=14"></script>
+  <script src="data/algebra_c3.js?v=14"></script>
+  <script src="data/lessons.js?v=9"></script>
+  <script src="data/lesson12.js?v=9"></script>
+  <script src="data/lesson13_14_15.js?v=9"></script>
+  <script src="data/lesson16_17.js?v=9"></script>
+  <script src="data/scaffolding_c4.js?v=12"></script>
+  <script src="data/scaffolding_c5.js?v=12"></script>
+  <script src="data/extra_exercises_c4.js?v=13"></script>
+  <script src="data/extra_exercises_c5.js?v=13"></script>
+  <script src="data/chuyende_daiso.js?v=15"></script>
+  <script src="data/chuyende_hinhhoc.js?v=15"></script>
+  <script src="app.js?v=15"></script>
+  <script src="components/chatbot.js?v=12"></script>
 </body>
 </html>
