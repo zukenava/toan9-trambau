@@ -51,6 +51,8 @@
   let quickPeekItemId = null;
   let cheatScope = 'lesson'; // 'lesson' | 'all'
   let practiceLevelFilter = 'all'; // 'all' | '1' | '2' | '3' | '4'
+  let isExamMode = false;
+  let activeExamId = (window.MOCK_EXAMS && window.MOCK_EXAMS[0] && window.MOCK_EXAMS[0].id) || 'exam-01';
 
   // Lab states
   let labAngle = 37;
@@ -78,17 +80,95 @@
     return [...essays, ...mcqs];
   }
 
+  function migrateLegacyAnimals(animalsObj, claimedObj) {
+    const validIds = new Set((window.CUTE_ANIMALS || []).map(a => a.id));
+    if (!animalsObj || validIds.size === 0) return { animals: animalsObj || {}, claimed: claimedObj || {}, changed: false };
+
+    const legacyMap = {
+      cat: 'cat-01', tabby: 'cat-01', meow: 'cat-01',
+      dog: 'dog-01', corgi: 'dog-01', shiba: 'dog-02', puppy: 'dog-01',
+      panda: 'pan-01',
+      bunny: 'bun-01', rabbit: 'bun-01',
+      chick: 'chk-01', bird: 'chk-04',
+      bear: 'ber-01', polar: 'ber-02',
+      frog: 'frg-01',
+      duck: 'duk-01',
+      seal: 'sea-01',
+      koala: 'koa-01',
+      fox: 'fox-01',
+      penguin: 'pen-01',
+      capy: 'cap-01', capybara: 'cap-01',
+      owl: 'owl-01',
+      hamster: 'ham-01',
+      sloth: 'slo-01',
+      otter: 'ott-01',
+      unicorn: 'uni-01',
+      dragon: 'dra-01',
+      phoenix: 'phx-01'
+    };
+
+    const nextAnimals = {};
+    const idRemap = {};
+    let changed = false;
+    let fallbackIdx = 0;
+
+    Object.entries(animalsObj).forEach(([oldId, count]) => {
+      if (!count || count <= 0) return;
+      if (validIds.has(oldId)) {
+        nextAnimals[oldId] = (nextAnimals[oldId] || 0) + count;
+        idRemap[oldId] = oldId;
+        return;
+      }
+      changed = true;
+      const lower = String(oldId).toLowerCase();
+      let target = legacyMap[lower];
+      if (!target || !validIds.has(target)) {
+        const prefixMatch = (window.CUTE_ANIMALS || []).find(a =>
+          a.id.startsWith(lower.slice(0, 3)) && !nextAnimals[a.id]
+        );
+        if (prefixMatch) {
+          target = prefixMatch.id;
+        } else {
+          while (fallbackIdx < CUTE_ANIMALS.length && nextAnimals[CUTE_ANIMALS[fallbackIdx].id]) {
+            fallbackIdx++;
+          }
+          target = (CUTE_ANIMALS[fallbackIdx] || CUTE_ANIMALS[0]).id;
+          fallbackIdx++;
+        }
+      }
+      nextAnimals[target] = (nextAnimals[target] || 0) + count;
+      idRemap[oldId] = target;
+    });
+
+    const nextClaimed = { ...(claimedObj || {}) };
+    if (changed) {
+      Object.keys(nextClaimed).forEach(exId => {
+        const oldPet = nextClaimed[exId];
+        if (idRemap[oldPet]) nextClaimed[exId] = idRemap[oldPet];
+      });
+    }
+
+    return { animals: nextAnimals, claimed: nextClaimed, changed };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('toan9_bai11_state_v1');
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
-      return {
+      const base = {
         ...defaultState(),
         ...parsed,
         currentItemId: parsed.currentItemId || parsed.currentLessonId || ALL_ITEMS[0].id,
         visitedItems: parsed.visitedItems || parsed.visitedLessons || { [ALL_ITEMS[0].id]: true }
       };
+      const mig = migrateLegacyAnimals(base.animals, base.claimedChests);
+      base.animals = mig.animals;
+      base.claimedChests = mig.claimed;
+      if (mig.changed) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(base)); } catch {}
+      }
+      return base;
     } catch {
       return defaultState();
     }
@@ -142,54 +222,77 @@
 
     const curLesson = getCurrentLessonObj();
     const sub = document.getElementById('topbarSubtitle');
-    if (sub) sub.textContent = `${curLesson.chapter} • ${curLesson.fullName}`;
+    if (sub) {
+      if (isExamMode) {
+        const curExam = (window.MOCK_EXAMS || []).find(e => e.id === activeExamId);
+        sub.textContent = `📝 Phòng Thi Thử Vào 10 • ${curExam ? curExam.title : 'Chuẩn 34 câu'}`;
+      } else {
+        sub.textContent = `${curLesson.chapter} • ${curLesson.fullName}`;
+      }
+    }
   }
 
   function renderLessonBar() {
     const inner = document.getElementById('lessonBarInner');
     if (!inner) return;
     const curLesson = getCurrentLessonObj();
-    const curSubject = curLesson.subject || 'geometry';
+    const curSubject = isExamMode ? 'exam' : (curLesson.subject || 'geometry');
 
     const algLessons = LESSONS_CATALOG.filter(l => l.subject === 'algebra');
     const geoLessons = LESSONS_CATALOG.filter(l => l.subject === 'geometry');
+    const examsList = window.MOCK_EXAMS || [];
 
     let html = `
       <div class="subject-switcher">
         ${algLessons.length > 0 ? `<button class="subject-btn ${curSubject === 'algebra' ? 'active' : ''}" data-switch-subject="algebra">🧮 Đại số (Bài 1–10)</button>` : ''}
         <button class="subject-btn ${curSubject === 'geometry' ? 'active' : ''}" data-switch-subject="geometry">📐 Hình học (Bài 11–17)</button>
+        ${examsList.length > 0 ? `<button class="subject-btn exam-tab-btn ${curSubject === 'exam' ? 'active' : ''}" data-switch-subject="exam">📝 Đề thi thử vào 10 (${examsList.length} đề)</button>` : ''}
       </div>
     `;
 
-    const chapterLabels = {
-      c1: 'Chương I: Hệ PT bậc nhất 2 ẩn',
-      c2: 'Chương II: PT & BPT bậc nhất 1 ẩn',
-      c3: 'Chương III: Căn bậc hai & Căn bậc ba',
-      c4: 'Chương IV: Tam giác vuông',
-      c5: 'Chương V: Đường tròn'
-    };
+    if (isExamMode) {
+      html += `<span class="chapter-pill exam-pill">🏆 Bộ Đề Chuẩn 34 Câu (90 phút)</span>`;
+      examsList.forEach(ex => {
+        const best = window.ExamMode ? window.ExamMode.getBestScore(ex.id) : undefined;
+        const active = ex.id === activeExamId;
+        html += `
+          <button class="lesson-chip ${active ? 'active' : ''}" data-select-exam="${ex.id}" title="${ex.title}">
+            <span>${ex.shortTitle}</span>
+            <span class="lesson-chip-prog ${best !== undefined ? 'done' : ''}">${best !== undefined ? `${best.toFixed(1)}đ` : '34 câu'}</span>
+          </button>
+        `;
+      });
+    } else {
+      const chapterLabels = {
+        c1: 'Chương I: Hệ PT bậc nhất 2 ẩn',
+        c2: 'Chương II: PT & BPT bậc nhất 1 ẩn',
+        c3: 'Chương III: Căn bậc hai & Căn bậc ba',
+        c4: 'Chương IV: Tam giác vuông',
+        c5: 'Chương V: Đường tròn'
+      };
 
-    const visibleLessons = curSubject === 'algebra' && algLessons.length > 0 ? algLessons : geoLessons;
-    let lastChap = '';
+      const visibleLessons = curSubject === 'algebra' && algLessons.length > 0 ? algLessons : geoLessons;
+      let lastChap = '';
 
-    visibleLessons.forEach(lesson => {
-      if (lesson.chapter !== lastChap) {
-        lastChap = lesson.chapter;
-        const label = chapterLabels[lesson.chapterCode] || lesson.chapter;
-        html += `<span class="chapter-pill ${lesson.chapterCode}">${label}</span>`;
-      }
-      const taskIds = lesson.items.flatMap(it => getItemTaskIds(it));
-      const solved = taskIds.filter(id => state.solvedExercises[id]).length;
-      const done = taskIds.length > 0 && solved === taskIds.length;
-      const active = lesson.id === curLesson.id;
+      visibleLessons.forEach(lesson => {
+        if (lesson.chapter !== lastChap) {
+          lastChap = lesson.chapter;
+          const label = chapterLabels[lesson.chapterCode] || lesson.chapter;
+          html += `<span class="chapter-pill ${lesson.chapterCode}">${label}</span>`;
+        }
+        const taskIds = lesson.items.flatMap(it => getItemTaskIds(it));
+        const solved = taskIds.filter(id => state.solvedExercises[id]).length;
+        const done = taskIds.length > 0 && solved === taskIds.length;
+        const active = lesson.id === curLesson.id;
 
-      html += `
-        <button class="lesson-chip ${active ? 'active' : ''}" data-select-lesson="${lesson.id}" title="${lesson.fullName}">
-          <span>${lesson.shortName}</span>
-          <span class="lesson-chip-prog ${done ? 'done' : ''}">${done ? '✓' : `${solved}/${taskIds.length}`}</span>
-        </button>
-      `;
-    });
+        html += `
+          <button class="lesson-chip ${active ? 'active' : ''}" data-select-lesson="${lesson.id}" title="${lesson.fullName}">
+            <span>${lesson.shortName}</span>
+            <span class="lesson-chip-prog ${done ? 'done' : ''}">${done ? '✓' : `${solved}/${taskIds.length}`}</span>
+          </button>
+        `;
+      });
+    }
 
     inner.innerHTML = html;
 
@@ -197,19 +300,48 @@
       btn.addEventListener('click', () => {
         const targetSub = btn.dataset.switchSubject;
         if (targetSub === curSubject) return;
+        SoundFX.click();
+        if (targetSub === 'exam') {
+          stopAutoPlay();
+          if (isPptOpen()) closePptMode(true);
+          isExamMode = true;
+          renderLessonBar();
+          renderSidebar();
+          renderMainStage();
+          updateGlobalProgress();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        if (window.ExamMode) window.ExamMode.stopTimer();
+        isExamMode = false;
         const firstLesson = LESSONS_CATALOG.find(l => l.subject === targetSub);
         if (firstLesson && firstLesson.items.length > 0) {
-          SoundFX.click();
           navigateToItem(firstLesson.items[0].id, false);
         }
       });
     });
 
-    inner.querySelectorAll('.lesson-chip').forEach(btn => {
+    inner.querySelectorAll('[data-select-exam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const exId = btn.dataset.selectExam;
+        if (exId === activeExamId && isExamMode) return;
+        SoundFX.click();
+        isExamMode = true;
+        activeExamId = exId;
+        renderLessonBar();
+        renderSidebar();
+        renderMainStage();
+        updateGlobalProgress();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    inner.querySelectorAll('.lesson-chip[data-select-lesson]').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetLesson = LESSONS_CATALOG.find(l => l.id === btn.dataset.selectLesson);
         if (targetLesson && targetLesson.items.length > 0) {
           SoundFX.click();
+          isExamMode = false;
           navigateToItem(targetLesson.items[0].id, false);
         }
       });
@@ -222,43 +354,57 @@
     const cheatEl = document.getElementById('sidebarCheatsheet');
     const curLesson = getCurrentLessonObj();
 
-    // Tab 1: Roadmap for current lesson
-    const groups = [];
-    curLesson.items.forEach(item => {
-      let g = groups.find(x => x.name === item.group);
-      if (!g) {
-        g = { name: item.group, items: [] };
-        groups.push(g);
-      }
-      g.items.push(item);
-    });
+    if (isExamMode && window.ExamMode) {
+      roadmapEl.innerHTML = window.ExamMode.renderSidebarNavigator(activeExamId);
+      roadmapEl.querySelectorAll('[data-jump-q]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(`exam-q-${btn.dataset.jumpQ}`);
+          if (target) {
+            SoundFX.click();
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            closeMobileSidebar();
+          }
+        });
+      });
+    } else {
+      // Tab 1: Roadmap for current lesson
+      const groups = [];
+      curLesson.items.forEach(item => {
+        let g = groups.find(x => x.name === item.group);
+        if (!g) {
+          g = { name: item.group, items: [] };
+          groups.push(g);
+        }
+        g.items.push(item);
+      });
 
-    roadmapEl.innerHTML = groups.map(g => `
-      <div class="nav-section-group">
-        <div class="nav-section-title">📂 ${g.name}</div>
-        ${g.items.map(item => {
-          const isActive = item.id === currentItemId;
-          const taskIds = getItemTaskIds(item);
-          const solved = taskIds.filter(id => state.solvedExercises[id]).length;
-          const allDone = taskIds.length > 0 && solved === taskIds.length;
-          return `
-            <button class="nav-item ${isActive ? 'active' : ''}" data-item-id="${item.id}">
-              <span class="nav-item-icon">${item.icon}</span>
-              <div class="nav-item-body">
-                <div class="nav-item-name">${item.shortTitle}</div>
-                <div class="nav-item-meta">
-                  <span class="nav-badge-type ${item.kind}">${item.kind === 'theory' ? 'Lý thuyết' : 'Dạng bài tập'}</span>
-                  ${taskIds.length > 0
-                    ? `<span class="${allDone ? 'nav-badge-done' : ''}">${allDone ? '✅ Đã xong' : `${solved}/${taskIds.length} bài`}</span>`
-                    : (state.visitedItems[item.id] ? '<span class="nav-badge-done">✓ Đã xem</span>' : '')
-                  }
+      roadmapEl.innerHTML = groups.map(g => `
+        <div class="nav-section-group">
+          <div class="nav-section-title">📂 ${g.name}</div>
+          ${g.items.map(item => {
+            const isActive = item.id === currentItemId;
+            const taskIds = getItemTaskIds(item);
+            const solved = taskIds.filter(id => state.solvedExercises[id]).length;
+            const allDone = taskIds.length > 0 && solved === taskIds.length;
+            return `
+              <button class="nav-item ${isActive ? 'active' : ''}" data-item-id="${item.id}">
+                <span class="nav-item-icon">${item.icon}</span>
+                <div class="nav-item-body">
+                  <div class="nav-item-name">${item.shortTitle}</div>
+                  <div class="nav-item-meta">
+                    <span class="nav-badge-type ${item.kind}">${item.kind === 'theory' ? 'Lý thuyết' : 'Dạng bài tập'}</span>
+                    ${taskIds.length > 0
+                      ? `<span class="${allDone ? 'nav-badge-done' : ''}">${allDone ? '✅ Đã xong' : `${solved}/${taskIds.length} bài`}</span>`
+                      : (state.visitedItems[item.id] ? '<span class="nav-badge-done">✓ Đã xem</span>' : '')
+                    }
+                  </div>
                 </div>
-              </div>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    `).join('');
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+    }
 
     // Tab 2: Quick Cheat Sheet (current lesson OR full HK1)
     const cheatItems = cheatScope === 'lesson'
@@ -333,6 +479,10 @@
   }
 
   function navigateToItem(targetId, saveReturnIfFromExercise = false, autoOpenTheoryPpt = true) {
+    if (isExamMode) {
+      if (window.ExamMode) window.ExamMode.stopTimer();
+      isExamMode = false;
+    }
     if (saveReturnIfFromExercise && currentItemId !== targetId) {
       const cur = getCurrentItem();
       if (cur.kind === 'ex-type') {
@@ -377,8 +527,32 @@
 
   // ==================== MAIN STAGE RENDERER ====================
   function renderMainStage() {
-    const item = getCurrentItem();
     const stage = document.getElementById('mainStage');
+    if (isExamMode && window.ExamMode) {
+      window.ExamMode.render(stage, activeExamId, {
+        onStateChange: () => {
+          renderLessonBar();
+          renderSidebar();
+          renderMainStage();
+          updateGlobalProgress();
+        },
+        onSilentUpdate: () => {
+          renderSidebar();
+        },
+        onExamSubmitted: (exam, res) => {
+          SoundFX.correct();
+          const rewardKey = `exam-chest-${exam.id}`;
+          const tier = res.total >= 8 ? 'hard' : res.total >= 6 ? 'medium' : 'easy';
+          showPraiseToast(`🎉 Trâm Bầu hoàn thành ${exam.shortTitle} đạt ${res.total.toFixed(2)}/10 điểm!`, tier);
+          if (!state.claimedChests[rewardKey]) {
+            setTimeout(() => openChestModal(rewardKey, tier), 600);
+          }
+        }
+      });
+      return;
+    }
+
+    const item = getCurrentItem();
     const idx = ALL_ITEMS.findIndex(x => x.id === item.id);
     const prevItem = idx > 0 ? ALL_ITEMS[idx - 1] : null;
     const nextItem = idx < ALL_ITEMS.length - 1 ? ALL_ITEMS[idx + 1] : null;
